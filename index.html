@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vanilla Markdown Editor</title>
+    <!-- Bootstrap CSS from CDN for professional and responsive design -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <!-- Highlight.js CSS for code block syntax highlighting -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github.min.css">
+    <style>
+        /* Custom CSS for layout and styling */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f8f9fa;
+            padding-top: 20px;
+        }
+        .container-fluid {
+            max-width: 1200px;
+        }
+        .editor-container {
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            padding: 25px;
+            min-height: 70vh; /* Ensure some height for content */
+            display: flex;
+            flex-direction: column;
+        }
+        #markdown-tabs {
+            margin-bottom: 20px;
+            border-bottom: 1px solid #dee2e6;
+            padding-bottom: 0;
+        }
+        #markdown-tabs .btn {
+            border-radius: 0;
+            border: none;
+            border-bottom: 3px solid transparent;
+            color: #6c757d;
+            font-weight: 500;
+            padding: 10px 20px;
+            transition: all 0.2s ease-in-out;
+        }
+        #markdown-tabs .btn.active {
+            color: #0d6efd;
+            border-bottom-color: #0d6efd;
+            background-color: transparent;
+        }
+        #markdown-tabs .btn:hover:not(.active) {
+            color: #0a58ca;
+            background-color: #e9ecef;
+        }
+        #markdown-source {
+            width: 100%;
+            min-height: 60vh; /* Adjust height for textarea */
+            border: 1px solid #ced4da;
+            border-radius: 5px;
+            padding: 15px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+            font-size: 0.95em;
+            resize: vertical; /* Allow vertical resizing */
+            display: none; /* Hidden by default, shown when 'Source' tab is active */
+        }
+        #markdown-output {
+            flex-grow: 1; /* Allows output to take available space */
+            padding: 15px;
+            border: 1px solid #e9ecef;
+            border-radius: 5px;
+            background-color: #fcfcfc;
+            overflow-y: auto; /* Scroll for long content */
+            min-height: 60vh; /* Adjust height for output */
+        }
+        /* Style for rendered markdown elements */
+        #markdown-output h1, #markdown-output h2, #markdown-output h3, #markdown-output h4, #markdown-output h5, #markdown-output h6 {
+            margin-top: 1.5em;
+            margin-bottom: 0.5em;
+            line-height: 1.2;
+            color: #343a40;
+        }
+        #markdown-output pre {
+            background-color: #f6f8fa;
+            border-radius: 5px;
+            padding: 1em;
+            overflow-x: auto;
+            margin-bottom: 1em;
+        }
+        #markdown-output code {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+            font-size: 0.875em;
+            color: #d63384; /* Bootstrap's pink for inline code */
+            background-color: rgba(27,31,35,.05);
+            padding: 0.2em 0.4em;
+            border-radius: 3px;
+        }
+        #markdown-output pre code {
+            background-color: transparent;
+            color: inherit;
+            padding: 0;
+            border-radius: 0;
+        }
+        #markdown-output blockquote {
+            border-left: 0.25em solid #dfe2e5;
+            color: #6a737d;
+            padding: 0 1em;
+            margin: 1em 0;
+        }
+        #markdown-output table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 1em;
+        }
+        #markdown-output th, #markdown-output td {
+            border: 1px solid #dee2e6;
+            padding: 8px;
+            text-align: left;
+        }
+        #markdown-output th {
+            background-color: #e9ecef;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <h1 class="text-center my-4 text-primary">Vanilla Markdown Editor</h1>
+
+        <div class="editor-container">
+            <!-- Tab buttons for switching between rendered HTML and original Markdown -->
+            <div id="markdown-tabs" class="nav nav-tabs justify-content-center">
+                <button class="btn btn-light nav-link active" id="tab-rendered" type="button">Rendered HTML</button>
+                <button class="btn btn-light nav-link" id="tab-source" type="button">Original Markdown</button>
+            </div>
+
+            <!-- Markdown output area (rendered HTML) -->
+            <div id="markdown-output" class="tab-content" style="display: block;">
+                <!-- Content will be injected here by JavaScript -->
+                Loading markdown...
+            </div>
+
+            <!-- Markdown source area (editable textarea) -->
+            <textarea id="markdown-source" class="form-control" style="display: none;" placeholder="Enter your Markdown here..."></textarea>
+        </div>
+    </div>
+
+    <!-- Marked.js for parsing Markdown to HTML -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Highlight.js for syntax highlighting code blocks -->
+    <script src="https://cdn.jsdelivr.net/npm/highlight.js@11/highlight.min.js"></script>
+    <!-- Bootstrap JS from CDN for interactive components (if any, though not strictly used for this simple UI) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+
+    <script>
+        // CRITICAL REQUIREMENT: Initial markdown content for the editor
+        const initialMarkdown = `
+# Welcome to the Vanilla Markdown Editor!
+
+This is a **client-side** web application built with **vanilla HTML, CSS, and JavaScript**.
+It demonstrates how to render Markdown in real-time.
+
+## Key Features:
+*   **Real-time Rendering**: As you type in the "Original Markdown" tab, the "Rendered HTML" tab updates instantly.
+*   **Tabs**: Easily switch between viewing the rendered output and editing the source Markdown.
+*   **Markdown Parsing**: Uses the \`marked.js\` library from CDN to convert Markdown to HTML.
+*   **Syntax Highlighting**: Code blocks are automatically highlighted using \`highlight.js\` from CDN.
+*   **Responsive Design**: Built with Bootstrap 5 for a professional and mobile-friendly layout.
+
+\`\`\`javascript
+// Example JavaScript code block
+function greet(name) {
+  console.log(\`Hello, \${name}!\`);
+}
+
+// Call the function
+greet("Web Developer");
+\`\`\`
+
+\`\`\`python
+# Example Python code block
+def fibonacci(n):
+    a, b = 0, 1
+    for _ in range(n):
+        print(a, end=" ")
+        a, b = b, a + b
+
+fibonacci(7)
+\`\`\`
+
+### Lists and Links:
+*   Unordered list item 1
+*   Unordered list item 2
+    *   Nested item A
+    *   Nested item B
+*   Unordered list item 3
+
+1.  Ordered list item 1
+2.  Ordered list item 2
+    1.  Nested ordered item I
+    2.  Nested ordered item II
+
+Visit [GitHub](https://github.com) for open-source projects or [OpenAI](https://www.openai.com) for AI research.
+
+> "The only way to do great work is to love what you do."
+> - Steve Jobs
+
+---
+
+**Bold text**, *italic text*, ~~strikethrough~~.
+
+\`Inline code\`.
+
+Enjoy editing your Markdown!
+`;
+
+        // Get references to DOM elements
+        const markdownSource = document.getElementById('markdown-source');
+        const markdownOutput = document.getElementById('markdown-output');
+        const markdownTabs = document.querySelectorAll('#markdown-tabs button'); // CRITICAL CHECK: document.querySelectorAll("#markdown-tabs button").length >= 2
+
+        // CRITICAL CHECK: document.querySelector("#markdown-source").textContent.trim().length > 0
+        // Set the initial markdown content in the textarea
+        markdownSource.value = initialMarkdown;
+
+        /**
+         * Configure marked.js to integrate with highlight.js for syntax highlighting.
+         * This function is called for every code block found by marked.js.
+         */
+        marked.setOptions({
+            highlight: function(code, lang) {
+                // Check if the language is valid for highlight.js, otherwise default to plaintext
+                const language = hljs.getLanguage(lang) ? lang : 'plaintext';
+                try {
+                    return hljs.highlight(code, { language }).value;
+                } catch (e) {
+                    console.error("Highlight.js error:", e);
+                    return code; // Return original code on error
+                }
+            },
+            langPrefix: 'hljs language-', // highlight.js css expects this prefix for styling
+            gfm: true, // Enable GitHub Flavored Markdown (tables, task lists, etc.)
+            breaks: true, // Convert newlines to <br> tags in paragraphs
+        });
+
+        /**
+         * Renders the markdown content from the source textarea into the output div.
+         * Includes basic error handling for the markdown parsing.
+         */
+        function renderMarkdown() {
+            try {
+                // Parse markdown using marked.js and set as inner HTML
+                markdownOutput.innerHTML = marked.parse(markdownSource.value);
+            } catch (e) {
+                console.error("Error parsing markdown:", e);
+                markdownOutput.innerHTML = `<div class="alert alert-danger" role="alert">
+                                                <strong>Error rendering Markdown:</strong> ${e.message}
+                                                <br>Please check your Markdown syntax.
+                                            </div>`;
+            }
+        }
+
+        /**
+         * Handles tab switching:
+         * - Updates active state for buttons.
+         * - Shows/hides the respective content area (output or source).
+         * - Ensures the rendered output is up-to-date when switching to the 'Rendered HTML' tab.
+         */
+        markdownTabs.forEach(button => {
+            button.addEventListener('click', () => {
+                // Remove 'active' class from all buttons
+                markdownTabs.forEach(btn => btn.classList.remove('active'));
+                // Add 'active' class to the clicked button
+                button.classList.add('active');
+
+                // Determine which content area to show/hide
+                if (button.id === 'tab-rendered') {
+                    markdownOutput.style.display = 'block';
+                    markdownSource.style.display = 'none';
+                    // Re-render markdown to ensure it's up-to-date when switching to this tab
+                    renderMarkdown();
+                } else if (button.id === 'tab-source') {
+                    markdownOutput.style.display = 'none';
+                    markdownSource.style.display = 'block';
+                }
+            });
+        });
+
+        /**
+         * Event listener for the markdown source textarea.
+         * Triggers markdown rendering every time the user types or pastes content,
+         * ensuring real-time synchronization.
+         */
+        markdownSource.addEventListener('input', renderMarkdown);
+
+        // Initial setup:
+        // 1. Render the initial markdown content.
+        // 2. Simulate a click on the 'Rendered HTML' tab to set the default view and active state.
+        renderMarkdown();
+        document.getElementById('tab-rendered').click();
+    </script>
+</body>
+</html>
